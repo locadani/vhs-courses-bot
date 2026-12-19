@@ -4,18 +4,20 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from .check import cached, check_user
-from .site import SiteError, TooBroad, is_searchable
+from .check import cached, check_user, course_block
+from .site import SEARCH_URL, SiteError, TooBroad, is_searchable, link_url
 from .store import Keyword, User
 
 MAX_KEYWORDS = 10
 MAX_LENGTH = 50
+MAX_SHOWN = 5
 INVITE_DAYS = 7
 INVALID_INVITE = "This invite link is not valid."
 
 HELP = """Commands:
 /add <keyword> - follow a keyword
-/list - your keywords
+/list - your keywords, tap one to see its courses
+/show <keyword> - the courses matching now
 /edit <old> -> <new> - change a keyword
 /remove <keyword> - delete a keyword
 /check - check now
@@ -44,6 +46,7 @@ class Context:
     store: object
     telegram: object
     search: object
+    link_hits: object
     owner_id: int
     bot_username: str
     now: datetime
@@ -83,18 +86,40 @@ def _find(user, text):
     return next((k for k in user.keywords if k.text.casefold() == wanted), None)
 
 
-def _problem(user, text, replacing=None):
-    """Why this keyword cannot be saved, or None."""
+def _unusable(text, command):
+    """Why this text cannot be searched for, or None."""
     if not text:
-        return "Write the keyword after the command, for example: /add Keramik"
+        return f"Write the keyword after the command, for example: /{command} Keramik"
     if len(text) > MAX_LENGTH:
         return f"A keyword can have at most {MAX_LENGTH} characters."
     if not is_searchable(text):
         return "That keyword has characters the VHS site cannot search for."
+    return None
+
+
+def _problem(user, text, replacing=None):
+    """Why this keyword cannot be saved, or None."""
+    problem = _unusable(text, "add")
+    if problem:
+        return problem
     existing = _find(user, text)
     if existing and existing is not replacing:
         return f'You already follow "{existing.text}".'
     return None
+
+
+def _listing(ctx, text, courses):
+    """The courses themselves, or a link to them when there are many."""
+    if len(courses) <= MAX_SHOWN:
+        return "\n\n".join(course_block(c) for c in courses)
+    intro = f"That is more than {MAX_SHOWN}, so here is the link instead."
+    listed = ctx.link_hits(text)
+    if not listed:
+        return (f"{intro} The VHS site has no working direct link for this keyword, "
+                f'so search for "{text}" here:\n{SEARCH_URL}')
+    if listed < len(courses):
+        intro += f" The VHS page behind it lists only {listed} of the {len(courses)}."
+    return f"{intro}\n{link_url(text)}"
 
 
 def _record(ctx, text, restore):
@@ -120,7 +145,34 @@ def _record(ctx, text, restore):
 
     ctx.update(baseline)
     noun = "course matches" if len(courses) == 1 else "courses match"
-    ctx.reply(f'Saved "{text}". {len(courses)} {noun} now. I will tell you about new ones.')
+    saved = f'Saved "{text}". {len(courses)} {noun} now. I will tell you about new ones.'
+    ctx.reply(f"{saved}\n\n{_listing(ctx, text, courses)}" if courses else saved)
+
+
+def _show(ctx, argument):
+    text = _normalize(argument)
+    problem = _unusable(text, "show")
+    if problem:
+        return ctx.reply(problem)
+    try:
+        courses = ctx.search(text)
+    except TooBroad:
+        return ctx.reply(f'"{text}" is too broad: it matches too many courses. Try a more specific keyword.')
+    except SiteError:
+        logging.exception("search failed")
+        return ctx.reply("The VHS site cannot be searched right now. Please try again later.")
+    if not courses:
+        return ctx.reply(f'No courses match "{text}" now.')
+    noun = "course matches" if len(courses) == 1 else "courses match"
+    ctx.reply(f'{len(courses)} {noun} "{text}".\n\n{_listing(ctx, text, courses)}')
+
+
+def _show_number(ctx, number):
+    """/show_2 is what a tap in /list sends: Telegram makes only a bare command tappable."""
+    keywords = {str(i): k.text for i, k in enumerate(ctx.user.keywords, 1)}
+    if number not in keywords:
+        return ctx.reply("There is no keyword with that number. See /list.")
+    _show(ctx, keywords[number])
 
 
 def _add(ctx, argument):
@@ -168,7 +220,7 @@ def _remove(ctx, argument):
 
 def _list(ctx, argument):
     state = "paused" if ctx.user.paused else "running"
-    words = "\n".join(f"- {k.text}" for k in ctx.user.keywords) or "No keywords yet. Add one with /add."
+    words = "\n".join(f"- /show_{i} {k.text}" for i, k in enumerate(ctx.user.keywords, 1)) or "No keywords yet. Add one with /add."
     ctx.reply(f"{words}\n\nThe daily check is {state}.")
 
 
@@ -232,7 +284,8 @@ def _kick(ctx, argument):
 
 
 COMMANDS = {"add": _add, "edit": _edit, "remove": _remove, "list": _list, "pause": _pause,
-            "resume": _resume, "start": _start, "help": _help, "check": _check, "stop": _stop}
+            "resume": _resume, "start": _start, "help": _help, "check": _check, "stop": _stop,
+            "show": _show}
 OWNER_COMMANDS = {"invite": _invite, "users": _users, "kick": _kick}
 
 
@@ -254,14 +307,15 @@ def _join(ctx, code):
     ctx.telegram.send(ctx.owner_id, "Someone joined:\n" + _describe(user))
 
 
-def handle(sender, text, *, store, telegram, search, owner_id, bot_username, now) -> None:
+def handle(sender, text, *, store, telegram, search, link_hits, owner_id, bot_username, now) -> None:
     head, argument = (text.split(maxsplit=1) + ["", ""])[:2]
     name, _, addressed = head.partition("@")
     command = name[1:].lower() if name.startswith("/") else None
     if addressed and addressed.lower() != bot_username.lower():
         return
 
-    ctx = Context(sender, store.get_user(sender.chat_id), store, telegram, search, owner_id, bot_username, now)
+    ctx = Context(sender, store.get_user(sender.chat_id), store, telegram, search, link_hits,
+                  owner_id, bot_username, now)
     if ctx.user is None:
         if ctx.is_owner:
             ctx.user = _new_user(sender, store.update_meta(_take_number), "owner", now)
@@ -277,4 +331,6 @@ def handle(sender, text, *, store, telegram, search, owner_id, bot_username, now
         return OWNER_COMMANDS[command](ctx, argument)
     if command in COMMANDS:
         return COMMANDS[command](ctx, argument)
+    if command and command.startswith("show_"):
+        return _show_number(ctx, command.removeprefix("show_"))
     ctx.reply("I don't know that. See /help.")

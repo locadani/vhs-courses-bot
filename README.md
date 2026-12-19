@@ -5,7 +5,8 @@ It checks daily at 08:00 Berlin time. Design: `docs/superpowers/specs/`.
 
 ## Commands
 
-`/add <keyword>`, `/list`, `/edit <old> -> <new>`, `/remove <keyword>`, `/check`, `/pause`, `/resume`, `/stop`.
+`/add <keyword>`, `/list`, `/show <keyword>`, `/edit <old> -> <new>`, `/remove <keyword>`, `/check`, `/pause`, `/resume`, `/stop`.
+`/add` and `/show` list up to 5 matching courses, and link to the VHS site if there are more.
 Owner only: `/invite <name>`, `/users`, `/kick <number>`.
 
 ## Develop

@@ -4,7 +4,7 @@ import pytest
 
 from fakes import FakeSearch, FakeTelegram
 from vhsbot.commands import Sender, handle
-from vhsbot.site import SiteError, TooBroad
+from vhsbot.site import SEARCH_URL, SiteError, TooBroad
 from vhsbot.store import MemoryBlobs, Store
 
 NOW = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
@@ -18,12 +18,13 @@ class Bot:
         self.store = Store(MemoryBlobs())
         self.telegram = FakeTelegram()
         self.search = FakeSearch(results or {})
+        self.links = {}  # keyword -> courses the site's link lists
 
     def say(self, sender, text, now=NOW):
         """Handle one message and return what the sender got back."""
         start = len(self.telegram.sent)
         handle(sender, text, store=self.store, telegram=self.telegram, search=self.search,
-               owner_id=OWNER.chat_id, bot_username="vhs_bot", now=now)
+               link_hits=self.links.get, owner_id=OWNER.chat_id, bot_username="vhs_bot", now=now)
         return "\n".join(t for cid, t in self.telegram.sent[start:] if cid == sender.chat_id)
 
     def invite(self, label="Anna"):
@@ -85,7 +86,7 @@ def test_add_records_and_counts():
     reply = bot.say(OWNER, "/add  Keramik ")
     keyword = bot.store.get_user(OWNER.chat_id).keywords[0]
     assert (keyword.text, keyword.seen, keyword.baselined, keyword.last_hits) == ("Keramik", ["1", "2"], True, 2)
-    assert "2 courses" in reply and "Title" not in reply
+    assert "2 courses" in reply and "Title 1" in reply and "https://example.test/2" in reply
 
 
 @pytest.mark.parametrize("keyword", ["", "x" * 51, "KERAMIK", "pottery \U0001F3FA"])
@@ -194,3 +195,77 @@ def test_help_and_unknown():
     bot = Bot()
     assert "all of its words" in bot.say(OWNER, "/help")
     assert "/help" in bot.say(OWNER, "what?")
+
+
+def test_add_shows_up_to_five_courses():
+    bot = Bot({"ton": [1, 2, 3, 4, 5]})
+    reply = bot.say(OWNER, "/add Ton")
+    assert all(f"https://example.test/{n}" in reply for n in range(1, 6))
+    assert "direkt=1" not in reply
+
+
+def test_add_more_than_five_links_instead():
+    bot = Bot({"ton": [1, 2, 3, 4, 5, 6]})
+    bot.links["Ton"] = 6
+    reply = bot.say(OWNER, "/add Ton")
+    assert "6 courses match" in reply and "more than 5" in reply
+    assert "?direkt=1&stichw=Ton" in reply
+    assert "Title" not in reply and "only" not in reply
+
+
+def test_link_listing_fewer_courses_says_so():
+    bot = Bot({"ton": [1, 2, 3, 4, 5, 6]})
+    bot.links["Ton"] = 4
+    assert "only 4 of the 6" in bot.say(OWNER, "/add Ton")
+
+
+def test_broken_link_points_to_search_page():
+    bot = Bot({"ton": [1, 2, 3, 4, 5, 6]})
+    reply = bot.say(OWNER, "/add Ton")
+    assert SEARCH_URL in reply and "direkt" not in reply and 'search for "Ton"' in reply
+
+
+def test_show_lists_without_marking_seen():
+    bot = Bot({"ton": [1]})
+    bot.say(OWNER, "/add Ton")
+    bot.search.results["ton"] = [1, 2]
+    reply = bot.say(OWNER, "/show  ton")
+    assert '2 courses match "ton"' in reply and "Title 2" in reply
+    assert bot.store.get_user(OWNER.chat_id).keywords[0].seen == ["1"]
+
+
+def test_show_more_than_five_links():
+    bot = Bot({"ton": [1, 2, 3, 4, 5, 6]})
+    bot.links["ton"] = 6
+    reply = bot.say(OWNER, "/show ton")
+    assert "?direkt=1&stichw=ton" in reply and "Title" not in reply
+
+
+@pytest.mark.parametrize("results, expected", [
+    ([], "No courses match"), (TooBroad("900"), "too broad"), (SiteError("down"), "cannot be searched")])
+def test_show_without_courses(results, expected):
+    assert expected in Bot({"ton": results}).say(OWNER, "/show Ton")
+
+
+@pytest.mark.parametrize("text", ["/show", "/show " + "x" * 51, "/show pottery \U0001F3FA"])
+def test_show_rejects(text):
+    bot = Bot()
+    assert bot.say(OWNER, text)
+    assert bot.search.calls == []
+
+
+def test_list_entries_are_tappable():
+    bot = Bot({"töpfern kurs": [7]})
+    bot.say(OWNER, "/add Keramik")
+    bot.say(OWNER, "/add Töpfern Kurs")
+    listing = bot.say(OWNER, "/list")
+    assert "/show_1 Keramik" in listing and "/show_2 Töpfern Kurs" in listing
+    assert "Title 7" in bot.say(OWNER, "/show_2")
+    assert "Title 7" in bot.say(OWNER, "/show_2@vhs_bot")
+
+
+@pytest.mark.parametrize("text", ["/show_0", "/show_3", "/show_x"])
+def test_show_unknown_number(text):
+    bot = Bot()
+    bot.say(OWNER, "/add Keramik")
+    assert "/list" in bot.say(OWNER, text) or "/help" in bot.say(OWNER, text)

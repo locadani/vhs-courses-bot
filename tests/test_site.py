@@ -1,8 +1,8 @@
 import pytest
 import requests
 
-from fakes import EMPTY_PAGE, NEXT, ROW, FakeSession, results_page, row
-from vhsbot.site import SiteError, TooBroad, is_searchable, search
+from fakes import EMPTY_PAGE, NEXT, ROW, FakeResponse, FakeSession, results_page, row
+from vhsbot.site import SEARCH_URL, SiteError, TooBroad, is_searchable, link_hits, link_url, search
 
 
 def run_search(pages, keyword="Keramik"):
@@ -87,3 +87,25 @@ def test_waits_two_seconds_before_every_request(monkeypatch):
         results_page([row(2)], hits=2, has_next=False)])
     search("Keramik", session_factory=lambda: session)
     assert pauses == [2, 2, 2]  # form, search, next page
+
+
+class LinkSession:
+    def __init__(self, page):
+        self.page = page
+
+    def get(self, url, **kwargs):
+        if isinstance(self.page, Exception):
+            raise self.page
+        return FakeResponse(self.page)
+
+
+def test_link_url_encodes_as_latin():
+    assert link_url("Töpfern kurs") == SEARCH_URL + "?direkt=1&stichw=T%F6pfern+kurs"
+
+
+@pytest.mark.parametrize("page, hits", [
+    (results_page([ROW], hits=12, has_next=False), 12),
+    (EMPTY_PAGE, None),
+    (requests.ConnectionError("down"), None)])
+def test_link_hits(page, hits):
+    assert link_hits("Ton", session_factory=lambda: LinkSession(page), delay=0) == hits

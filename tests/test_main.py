@@ -27,6 +27,7 @@ def bot(monkeypatch):
     for name, value in {"OWNER_CHAT_ID": "1", "WEBHOOK_SECRET": "s3cret", "BOT_USERNAME": "vhs_bot"}.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(main, "deps", lambda: (store, telegram, search))
+    monkeypatch.setattr(main, "link_hits", lambda keyword: None)
     return store, telegram, search
 
 
