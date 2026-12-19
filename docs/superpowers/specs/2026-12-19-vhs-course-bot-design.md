@@ -75,10 +75,10 @@ Existing projects (benji2667/VHS-Scraper, chrisport/berlin-vhs-explorer) were lo
 - State in Cloud Storage: one JSON file per person (name, paused flag, keywords with whether their first recording succeeded and last hit count, each keyword's seen course ids, announced course ids), plus one for invites and recent Telegram update ids.
 - Both functions write these files, so writes use Cloud Storage generation preconditions and retry.
 - A course is marked seen only after its message is sent.
-- `/add` and `/check` can be slow. Allow a 300 s timeout and record the update id before working, so Telegram's retries are ignored.
+- `/add` and `/check` can be slow. Allow a 900 s timeout and record the update id before working, so Telegram's retries are ignored.
 - A keyword whose first recording failed is recorded silently at the next check.
 - Only the owner's chat id (set at deploy) and invited members are answered, in private chats only. The webhook checks Telegram's secret token header. Bot token and secret live in Secret Manager.
-- Fetch result pages one at a time with a short pause between them.
+- Fetch result pages one at a time, waiting 2 seconds before every request.
 - Tests: parsing against saved pages, invites and access, separation between people, command handling and new-course detection with the site and Telegram faked.
 - Deployed with Terraform (owner's choice). Bot token and webhook secret are passed as write-only values, so they are not stored in Terraform state.
 - A keyword with more than 500 results is refused as too broad.

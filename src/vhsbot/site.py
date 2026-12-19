@@ -11,6 +11,7 @@ SEARCH_URL = "https://www.vhsit.berlin.de/VHSKURSE/BusinessPages/CourseSearch.as
 ENCODING = "iso-8859-15"  # the site finds nothing for umlauts sent as UTF-8
 MAX_RESULTS = 500
 MAX_PAGES = 50
+DELAY = 2  # seconds before every request, to go easy on the VHS server
 TERM_FIELD = "ctl00$Content$SimpleSearch1$SimpleSearchBox$txtSearchTerm"
 SEARCH_BUTTON = "ctl00$Content$btnSearch"
 
@@ -91,6 +92,7 @@ def _next_button(page: BeautifulSoup) -> str | None:
 
 
 def _search(session, keyword: str, delay: float) -> list[Course]:
+    time.sleep(delay)  # also separates one keyword from the next
     response = session.get(SEARCH_URL, timeout=60)
     response.raise_for_status()
     fields = _form_fields(BeautifulSoup(response.text, "html.parser"))
@@ -126,7 +128,7 @@ def _search(session, keyword: str, delay: float) -> list[Course]:
     return list(found.values())
 
 
-def search(keyword: str, session_factory=requests.Session, delay: float = 0.3) -> list[Course]:
+def search(keyword: str, session_factory=requests.Session, delay: float = DELAY) -> list[Course]:
     try:
         return _search(session_factory(), keyword, delay)
     except requests.RequestException as error:

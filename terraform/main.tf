@@ -117,7 +117,7 @@ resource "google_service_account" "scheduler" {
 
 locals {
   functions = {
-    webhook = { timeout = 300, instances = 3 }
+    webhook = { timeout = 900, instances = 3 }
     daily   = { timeout = 1800, instances = 1 }
   }
 }

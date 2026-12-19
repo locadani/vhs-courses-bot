@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Project root: `/Users/danielelocatelli/Documents/Projects/vhs-course-bot`. All paths below are relative to it.
-- Search URL: `https://www.vhsit.berlin.de/VHSKURSE/BusinessPages/CourseSearch.aspx`; form posts encoded `iso-8859-15`; 0.3 s pause between requests.
+- Search URL: `https://www.vhsit.berlin.de/VHSKURSE/BusinessPages/CourseSearch.aspx`; form posts encoded `iso-8859-15`; 2 s pause before every request.
 - Daily run at 08:00 `Europe/Berlin`. Region `europe-west3`.
 - Limits: 10 keywords per person, 50 characters per keyword, 500 results per keyword, invite valid 7 days and single use, Telegram messages at most 4096 characters.
 - Messages are plain text (no `parse_mode`): course titles contain `*` and `_`.

@@ -77,3 +77,13 @@ def test_is_searchable():
 @pytest.mark.live
 def test_live_umlaut():
     assert len(search("Töpfern")) > 0
+
+
+def test_waits_two_seconds_before_every_request(monkeypatch):
+    pauses = []
+    monkeypatch.setattr("vhsbot.site.time.sleep", pauses.append)
+    session = FakeSession([
+        results_page([row(1)], hits=2, has_next=True),
+        results_page([row(2)], hits=2, has_next=False)])
+    search("Keramik", session_factory=lambda: session)
+    assert pauses == [2, 2, 2]  # form, search, next page
