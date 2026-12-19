@@ -61,9 +61,12 @@ link a billing account to it, and open **Cloud Shell** (the `>_` button at the t
 
 7. Connect Telegram to the function (same session as step 4):
 
-       python3 -m venv .venv && .venv/bin/pip install -q requests
-       TELEGRAM_BOT_TOKEN=$TF_VAR_bot_token WEBHOOK_SECRET=$TF_VAR_webhook_secret \
-         .venv/bin/python scripts/set_webhook.py "$(terraform -chdir=terraform output -raw webhook_url)"
+       curl -s "https://api.telegram.org/bot$TF_VAR_bot_token/setWebhook" \
+         -d url="$(terraform -chdir=terraform output -raw webhook_url)" \
+         -d secret_token="$TF_VAR_webhook_secret" \
+         -d 'allowed_updates=["message"]'
+
+   It should answer `"ok":true`.
 
 8. Send your bot `/start`, `/add Keramik`, `/check`. To try the daily job now:
 
