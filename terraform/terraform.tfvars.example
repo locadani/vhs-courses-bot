@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (ignored by git). Never put the token or secret here.
+project_id    = "my-project-id"
+owner_chat_id = 123456789
+bot_username  = "my_vhs_course_bot"
