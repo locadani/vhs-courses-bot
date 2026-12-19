@@ -1,4 +1,4 @@
-# VHS course bot: design
+# VHS courses bot: design
 
 ## Intent
 Learn about new Berlin VHS courses matching chosen keywords without checking the site by hand.

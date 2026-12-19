@@ -1,4 +1,4 @@
-# VHS Course Bot Implementation Plan
+# VHS Courses Bot Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,11 +8,11 @@
 
 **Tech Stack:** Python 3.12, functions-framework, requests, beautifulsoup4, google-cloud-storage, pytest; Terraform >= 1.11, google provider >= 6.23.
 
-**Spec:** `docs/superpowers/specs/2026-12-19-vhs-course-bot-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-19-vhs-courses-bot-design.md`
 
 ## Global Constraints
 
-- Project root: `/Users/danielelocatelli/Documents/Projects/vhs-course-bot`. All paths below are relative to it.
+- Project root: `/Users/danielelocatelli/Documents/Projects/vhs-courses-bot`. All paths below are relative to it.
 - Search URL: `https://www.vhsit.berlin.de/VHSKURSE/BusinessPages/CourseSearch.aspx`; form posts encoded `iso-8859-15`; 2 s pause before every request.
 - Daily run at 08:00 `Europe/Berlin`. Region `europe-west3`.
 - Limits: 10 keywords per person, 50 characters per keyword, 500 results per keyword, invite valid 7 days and single use, Telegram messages at most 4096 characters.

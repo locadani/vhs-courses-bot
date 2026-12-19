@@ -1,4 +1,4 @@
-# VHS course bot
+# VHS courses bot
 
 A Telegram bot that tells you and people you invite about new Berlin VHS courses matching your keywords.
 It checks daily at 08:00 Berlin time. Design: `docs/superpowers/specs/`.
@@ -23,7 +23,7 @@ link a billing account to it, and open **Cloud Shell** (the `>_` button at the t
 1. Choose your project and get the code:
 
        gcloud config set project <project id>
-       git clone https://github.com/locadani/vhs-course-bot.git && cd vhs-course-bot
+       git clone https://github.com/locadani/vhs-courses-bot.git && cd vhs-courses-bot
 
    This repository is public. Your bot name, chat id and project id go only in
    `terraform/terraform.tfvars`, which Git ignores. The token and webhook secret are never
