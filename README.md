@@ -57,6 +57,11 @@ link a billing account to it, and open **Cloud Shell** (the `>_` button at the t
        terraform -chdir=terraform init -backend-config="bucket=$P-vhs-bot-tfstate"
        terraform -chdir=terraform apply
 
+   `billing_account_id` is under Billing, then Account management. `apply` also creates a 1 €
+   monthly budget for this project, which needs Billing Account Administrator or Costs Manager
+   on that account, and an account in EUR. It emails alerts at 50%, 90% and 100%; it does not
+   stop the spending.
+
    A first apply in a new project can fail while new permissions or APIs are still
    spreading. Wait a few minutes and apply again.
 
