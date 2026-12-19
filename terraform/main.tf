@@ -1,7 +1,7 @@
 locals {
   apis = [
     "artifactregistry", "cloudbuild", "cloudfunctions", "cloudresourcemanager",
-    "cloudscheduler", "iam", "logging", "run", "secretmanager", "storage",
+    "cloudscheduler", "iam", "iamcredentials", "logging", "run", "secretmanager", "storage", "sts",
   ]
 }
 
@@ -193,6 +193,11 @@ resource "google_cloudfunctions2_function" "bot" {
       secret     = google_secret_manager_secret.webhook_secret.secret_id
       version    = google_secret_manager_secret_version.webhook_secret.version
     }
+  }
+
+  # Terraform creates the functions; after that GitHub Actions deploys the code.
+  lifecycle {
+    ignore_changes = [build_config[0].source]
   }
 
   depends_on = [

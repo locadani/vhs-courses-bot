@@ -1,0 +1,58 @@
+name: Deploy
+
+# Only main: the deploy account trusts deploy.yml on main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: deploy code
+    needs: checks # a failed test stops the deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+      REGION: europe-west3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Skip until the secrets are set
+        if: env.PROJECT_ID == ''
+        run: echo "::notice::GCP secrets are not set, nothing deployed (README, Automatic deployment)."
+
+      - if: env.PROJECT_ID != ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      # Only the code changes; every other setting is owned by Terraform.
+      # --no-user-output-enabled keeps errors but drops URLs and settings: this log is public.
+      - name: Deploy
+        if: env.PROJECT_ID != ''
+        run: |
+          for name in webhook daily; do
+            gcloud functions deploy "vhs-bot-$name" --gen2 --project "$PROJECT_ID" --region "$REGION" \
+              --runtime python312 --entry-point "$name" --source src --quiet --no-user-output-enabled
+            echo "vhs-bot-$name updated"
+          done

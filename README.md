@@ -74,12 +74,42 @@ link a billing account to it, and open **Cloud Shell** (the `>_` button at the t
 
    A quiet run sends nothing. Logs: Cloud Run, then the `vhs-bot-daily` service.
 
+## Automatic deployment
+
+A push to `main` that changes `src/` runs the tests and then updates the code of both functions.
+If a test fails, nothing is deployed. GitHub signs in to Google without any stored key, and only
+`deploy.yml` on `main` is trusted.
+
+Set it up once:
+
+1. In Cloud Shell:
+
+       cd ~/vhs-courses-bot && git pull
+       terraform -chdir=terraform apply
+       terraform -chdir=terraform output
+
+2. In GitHub: repository **Settings, Secrets and variables, Actions, New repository secret**.
+   Add these three (values without quotes):
+
+   | Name | Value |
+   |---|---|
+   | `GCP_PROJECT_ID` | your project id |
+   | `GCP_WIF_PROVIDER` | the `wif_provider` output |
+   | `GCP_DEPLOY_SA` | the `deploy_service_account` output |
+
+3. In the **Actions** tab, open **Deploy** and choose **Run workflow**.
+
+Keep two-factor login on for GitHub: whoever can push to `main` can change what the bot runs.
+
 ## Later
 
 - **Old builds** are deleted automatically, keeping the newest of each. Google runs the cleanup
   in the background, so it can take a day or so.
-- **Change code:** in Cloud Shell, `git pull` and run `terraform apply` again. It asks for the token and secret if they are not
-  in the shell; unless `secret_version` changes, what you enter is not written.
+- **Change code:** push to `main`. GitHub Actions runs the tests and, if they pass, deploys
+  (see below).
+- **Change infrastructure:** in Cloud Shell, `git pull` and run `terraform apply`. It asks for the
+  token and secret if they are not in the shell; unless `secret_version` changes, what you enter
+  is not written.
 - **New token or secret:** export both, raise `secret_version` in `terraform.tfvars`, apply,
   then repeat step 7.
 - **Terraform's storage bucket** is not removed by `destroy`; delete it in the console.
