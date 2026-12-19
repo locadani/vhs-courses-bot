@@ -56,3 +56,38 @@ class FakeSession:
     def post(self, url, data=None, **kwargs):
         self.posts.append(data)
         return FakeResponse(self.pages.pop(0))
+
+
+class FakeTelegram:
+    def __init__(self, failures=None):
+        self.sent: list[tuple[int, str]] = []
+        self.failures = failures or {}
+
+    def send(self, chat_id, text):
+        if chat_id in self.failures:
+            raise self.failures[chat_id]
+        self.sent.append((chat_id, text))
+
+    def to(self, chat_id):
+        return "\n\n".join(text for cid, text in self.sent if cid == chat_id)
+
+
+def course(number_id):
+    from vhsbot.site import Course
+    return Course(str(number_id), f"N{number_id}", f"Title {number_id}", "Mitte", "04.01.2027 14:00 Uhr",
+                  "belegt", f"https://example.test/{number_id}")
+
+
+class FakeSearch:
+    """keyword (lower case) -> list of ids, or an exception to raise."""
+
+    def __init__(self, results):
+        self.results = results
+        self.calls = []
+
+    def __call__(self, keyword):
+        self.calls.append(keyword)
+        value = self.results.get(keyword.lower(), [])
+        if isinstance(value, Exception):
+            raise value
+        return [course(i) for i in value]
