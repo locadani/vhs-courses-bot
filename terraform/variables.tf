@@ -3,6 +3,11 @@ variable "project_id" {
   description = "Google Cloud project with billing enabled."
 }
 
+variable "billing_account_id" {
+  type        = string
+  description = "Billing account of the project, XXXXXX-XXXXXX-XXXXXX."
+}
+
 variable "region" {
   type    = string
   default = "europe-west3"
