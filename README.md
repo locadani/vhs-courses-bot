@@ -63,6 +63,8 @@ Owner only: `/invite <name>`, `/users`, `/kick <number>`.
 
 ## Later
 
+- **Old builds** are deleted automatically, keeping the newest of each. Google runs the cleanup
+  in the background, so it can take a day or so.
 - **Change code:** run `terraform apply` again. It asks for the token and secret if they are not
   in the shell; unless `secret_version` changes, what you enter is not written.
 - **New token or secret:** export both, raise `secret_version` in `terraform.tfvars`, apply,

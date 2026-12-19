@@ -44,6 +44,34 @@ resource "google_storage_bucket_object" "source" {
   source = data.archive_file.source.output_path
 }
 
+# --- build images: only the newest of each is kept, older builds are deleted ---
+
+resource "google_artifact_registry_repository" "images" {
+  repository_id          = "vhs-bot-images"
+  location               = var.region
+  format                 = "DOCKER"
+  cleanup_policy_dry_run = false
+
+  cleanup_policies {
+    id     = "delete-old"
+    action = "DELETE"
+    condition {
+      tag_state = "ANY"
+    }
+  }
+
+  # A "keep" policy wins over "delete".
+  cleanup_policies {
+    id     = "keep-newest"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 1
+    }
+  }
+
+  depends_on = [google_project_service.api]
+}
+
 # --- secrets (write-only: the values are not stored in Terraform state) ---
 
 resource "google_secret_manager_secret" "bot_token" {
@@ -128,9 +156,10 @@ resource "google_cloudfunctions2_function" "bot" {
   location = var.region
 
   build_config {
-    runtime         = "python312"
-    entry_point     = each.key
-    service_account = google_service_account.build.id
+    runtime           = "python312"
+    entry_point       = each.key
+    service_account   = google_service_account.build.id
+    docker_repository = google_artifact_registry_repository.images.id
     source {
       storage_source {
         bucket = google_storage_bucket.source.name
