@@ -23,8 +23,11 @@ link a billing account to it, and open **Cloud Shell** (the `>_` button at the t
 1. Choose your project and get the code:
 
        gcloud config set project <project id>
-       gh auth login          # the repository is private
-       gh repo clone locadani/vhs-course-bot && cd vhs-course-bot
+       git clone https://github.com/locadani/vhs-course-bot.git && cd vhs-course-bot
+
+   This repository is public. Your bot name, chat id and project id go only in
+   `terraform/terraform.tfvars`, which Git ignores. The token and webhook secret are never
+   written to a file.
 
 2. Install Terraform into your home folder, which Cloud Shell keeps between sessions:
 
