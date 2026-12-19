@@ -1,6 +1,6 @@
 from fakes import FakeSearch, FakeTelegram
 from vhsbot.check import check_user, daily_run
-from vhsbot.site import SiteError
+from vhsbot.site import SiteError, TooBroad
 from vhsbot.store import Keyword, MemoryBlobs, Store, User
 from vhsbot.telegram import Blocked
 
@@ -116,3 +116,11 @@ def test_removed_during_search_gets_nothing():
 
     check_user(5, store, telegram, search)
     assert telegram.sent == [] and store.get_user(5) is None
+
+
+def test_grown_too_broad_says_what_to_do():
+    store, telegram = make((5, [kw("Kurs", ["1"])])), FakeTelegram()
+    daily_run(store, telegram, FakeSearch({"kurs": TooBroad("900")}), OWNER)
+    assert "more than 500 courses" in telegram.to(5) and "/edit Kurs ->" in telegram.to(5)
+    assert "try again" not in telegram.to(5)
+    assert telegram.to(OWNER) == ""

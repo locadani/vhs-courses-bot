@@ -1,7 +1,7 @@
 locals {
   apis = [
-    "artifactregistry", "cloudbuild", "cloudfunctions", "cloudscheduler",
-    "iam", "logging", "run", "secretmanager", "storage",
+    "artifactregistry", "cloudbuild", "cloudfunctions", "cloudresourcemanager",
+    "cloudscheduler", "iam", "logging", "run", "secretmanager", "storage",
   ]
 }
 

@@ -21,6 +21,8 @@ Owner only: `/invite <name>`, `/users`, `/kick <number>`.
 
        brew tap hashicorp/tap && brew install hashicorp/tap/terraform
        brew install --cask google-cloud-sdk
+       brew install python@3.12
+       python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 2. In Telegram, create a bot with `@BotFather` (`/newbot`). Note the token and the bot username.
 3. Put the token and a new webhook secret in your shell, without saving them to history:
@@ -35,7 +37,9 @@ Owner only: `/invite <name>`, `/users`, `/kick <number>`.
 
 5. Create a Google Cloud project, link a billing account to it, and sign in:
 
+       gcloud auth login
        gcloud auth application-default login
+       gcloud auth application-default set-quota-project <project id>
 
 6. Deploy:
 
@@ -64,3 +68,4 @@ Owner only: `/invite <name>`, `/users`, `/kick <number>`.
 - **New token or secret:** export both, raise `secret_version` in `terraform.tfvars`, apply,
   then repeat step 7.
 - **Remove everything:** `terraform -chdir=terraform destroy`. This also deletes everyone's data.
+  If it asks for the token and secret, enter any token and any 16 or more letters as the secret.

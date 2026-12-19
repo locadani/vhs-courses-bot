@@ -1,7 +1,7 @@
 """Find new courses and send them."""
 import logging
 
-from .site import SiteError
+from .site import MAX_RESULTS, SiteError, TooBroad
 from .telegram import Blocked
 
 
@@ -39,6 +39,10 @@ def check_user(user_id, store, telegram, search, reply_when_empty=False) -> list
     for keyword in user.keywords:
         try:
             courses = search(keyword.text)
+        except TooBroad:  # retrying cannot help; only the person can, by narrowing it
+            warnings.append(f'"{keyword.text}" now matches more than {MAX_RESULTS} courses, so I cannot '
+                            f'check it. Narrow it with /edit {keyword.text} -> a more specific keyword.')
+            continue
         except SiteError:
             logging.exception("search failed")
             failed.append(keyword.text)
