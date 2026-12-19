@@ -44,8 +44,9 @@ Existing projects (benji2667/VHS-Scraper, chrisport/berlin-vhs-explorer) were lo
 ## Commands
 | Command | Effect |
 |---|---|
-| `/add <keyword>` | Save it, record current matches without announcing them, reply with the count |
-| `/list` | Keywords, and whether the search is running or paused |
+| `/add <keyword>` | Save it, record current matches without announcing them, reply with the count and the courses (see below) |
+| `/list` | Keywords, each with a tappable `/show_<n>`, and whether the search is running or paused |
+| `/show <keyword>` | Courses matching now; records nothing. `/show_<n>` shows the n-th keyword of `/list` |
 | `/edit <old> -> <new>` | Replace a keyword; the new one is recorded like `/add` |
 | `/remove <keyword>` | Delete it |
 | `/pause`, `/resume` | Stop or restart your own daily check, for all your keywords |
@@ -61,6 +62,7 @@ Existing projects (benji2667/VHS-Scraper, chrisport/berlin-vhs-explorer) were lo
 - The owner is told when someone joins, with the same details as `/users`. A member's number never changes or gets reused.
 - Only the owner invites. A link works once and expires after 7 days.
 - Up to 10 keywords per person.
+- `/add`, `/edit` and `/show` list up to 5 courses. With more, they link to `?direkt=1&stichw=`. That page can list fewer courses than the form or none (seen 2026-12-19 with "Töpfern"), so the bot checks it first and says so, or links the search page.
 - Each distinct keyword is searched once per daily run, however many follow it.
 - If someone has blocked the bot, their search is paused.
 - Daily at 08:00 Europe/Berlin.

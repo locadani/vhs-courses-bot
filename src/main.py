@@ -8,7 +8,7 @@ import functions_framework
 
 from vhsbot.check import daily_run
 from vhsbot.commands import Sender, handle
-from vhsbot.site import search
+from vhsbot.site import link_hits, search
 from vhsbot.store import GcsBlobs, Store
 from vhsbot.telegram import Telegram
 
@@ -48,7 +48,7 @@ def webhook(request):
     person = message.get("from") or {}
     sender = Sender(chat["id"], person.get("first_name", ""), person.get("last_name"), person.get("username"))
     try:
-        handle(sender, text, store=store, telegram=telegram, search=find,
+        handle(sender, text, store=store, telegram=telegram, search=find, link_hits=link_hits,
                owner_id=int(os.environ["OWNER_CHAT_ID"]), bot_username=os.environ["BOT_USERNAME"],
                now=datetime.now(timezone.utc))
     except Exception:

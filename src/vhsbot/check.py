@@ -23,7 +23,7 @@ def cached(search):
     return run
 
 
-def _block(course) -> str:
+def course_block(course) -> str:
     return (f"{course.title}\n{course.district} · starts {course.begins}\n"
             f"free places: {course.places}\n{course.url}")
 
@@ -60,7 +60,7 @@ def check_user(user_id, store, telegram, search, reply_when_empty=False) -> list
             new_ids += [c.id for c in new]
             noun = "course" if len(new) == 1 else "courses"
             blocks.append(f'{len(new)} new {noun} for "{keyword.text}"')
-            blocks += [_block(c) for c in new]
+            blocks += [course_block(c) for c in new]
 
     if store.get_user(user_id) is None:  # left or was removed while we searched
         return []

@@ -43,6 +43,16 @@ def is_searchable(keyword: str) -> bool:
     return True
 
 
+def link_url(keyword: str) -> str:
+    """The site's only address for a search. It can list fewer courses than the form, or none."""
+    return f"{SEARCH_URL}?{urlencode({'direkt': 1, 'stichw': keyword}, encoding=ENCODING)}"
+
+
+def _hits(text: str) -> int | None:
+    match = re.search(r"Anzahl Treffer:\s*(\d+)", text)
+    return int(match.group(1)) if match else None
+
+
 def _form_fields(page: BeautifulSoup) -> dict[str, str]:
     fields = {}
     for tag in page.find_all("input"):
@@ -103,12 +113,11 @@ def _search(session, keyword: str, delay: float) -> list[Course]:
     page = BeautifulSoup(response.text, "html.parser")
 
     text = page.get_text(" ")
-    match = re.search(r"Anzahl Treffer:\s*(\d+)", text)
-    if not match:
+    hits = _hits(text)
+    if hits is None:
         if "keine Kurse gefunden" in text:
             return []
         raise SiteError("unexpected page: no hit count")
-    hits = int(match.group(1))
     if hits > MAX_RESULTS:
         raise TooBroad(f"{hits} results")
 
@@ -133,3 +142,14 @@ def search(keyword: str, session_factory=requests.Session, delay: float = DELAY)
         return _search(session_factory(), keyword, delay)
     except requests.RequestException as error:
         raise SiteError(str(error)) from error
+
+
+def link_hits(keyword: str, session_factory=requests.Session, delay: float = DELAY) -> int | None:
+    """How many courses link_url lists, or None if it shows no result list."""
+    time.sleep(delay)
+    try:
+        response = session_factory().get(link_url(keyword), timeout=60)
+        response.raise_for_status()
+    except requests.RequestException:
+        return None
+    return _hits(BeautifulSoup(response.text, "html.parser").get_text(" "))
