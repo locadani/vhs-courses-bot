@@ -77,7 +77,8 @@ link a billing account to it, and open **Cloud Shell** (the `>_` button at the t
 
 ## Automatic deployment
 
-A push to `main` that changes `src/` runs the tests and then updates the code of both functions.
+`main` is protected: push a branch, open a pull request and merge it once the checks pass.
+A merge that changes `src/` runs the tests again and then updates the code of both functions.
 If a test fails, nothing is deployed. GitHub signs in to Google without any stored key, and only
 `deploy.yml` on `main` is trusted.
 
@@ -106,7 +107,7 @@ Keep two-factor login on for GitHub: whoever can push to `main` can change what 
 
 - **Old builds** are deleted automatically, keeping the newest of each. Google runs the cleanup
   in the background, so it can take a day or so.
-- **Change code:** push to `main`. GitHub Actions runs the tests and, if they pass, deploys
+- **Change code:** merge a pull request into `main`. GitHub Actions runs the tests and, if they pass, deploys
   (see below).
 - **Change infrastructure:** in Cloud Shell, `git pull` and run `terraform apply`. It asks for the
   token and secret if they are not in the shell; unless `secret_version` changes, what you enter
