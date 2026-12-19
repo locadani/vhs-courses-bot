@@ -15,49 +15,56 @@ Owner only: `/invite <name>`, `/users`, `/kick <number>`.
     .venv/bin/pytest            # no network
     .venv/bin/pytest -m live    # searches the real VHS site
 
-## Deploy
+## Deploy (all in Google Cloud Shell)
 
-1. Install the tools. Homebrew's plain `terraform` is too old, so use HashiCorp's:
+Nothing is installed on your computer. In https://console.cloud.google.com create a project,
+link a billing account to it, and open **Cloud Shell** (the `>_` button at the top).
 
-       brew tap hashicorp/tap && brew install hashicorp/tap/terraform
-       brew install --cask google-cloud-sdk
-       brew install python@3.12
-       python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+1. Choose your project and get the code:
 
-2. In Telegram, create a bot with `@BotFather` (`/newbot`). Note the token and the bot username.
-3. Put the token and a new webhook secret in your shell, without saving them to history:
+       gcloud config set project <project id>
+       gh auth login          # the repository is private
+       gh repo clone locadani/vhs-course-bot && cd vhs-course-bot
 
-       read -rs "TF_VAR_bot_token?Bot token: "; export TF_VAR_bot_token; echo
+2. Install Terraform into your home folder, which Cloud Shell keeps between sessions:
+
+       V=1.17.3; Z=terraform_${V}_linux_amd64.zip; U=https://releases.hashicorp.com/terraform/$V
+       (cd /tmp && curl -sO $U/$Z && curl -s $U/terraform_${V}_SHA256SUMS | grep " $Z$" | sha256sum -c - \
+         && mkdir -p ~/bin && unzip -o $Z terraform -d ~/bin)
+       export PATH="$HOME/bin:$PATH"
+
+3. In Telegram, create a bot with `@BotFather` (`/newbot`). Note the token and the bot username.
+4. Enter the token and make a webhook secret (they are not saved to history):
+
+       read -rsp "Bot token: " TF_VAR_bot_token; export TF_VAR_bot_token; echo
        export TF_VAR_webhook_secret=$(openssl rand -hex 32)
 
-4. Get your chat id: send your bot any message, then run this and read `message.chat.id`.
+5. Get your chat id: send your bot any message, then run this and read `message.chat.id`.
    It only works before the webhook is set (step 7).
 
        curl -s "https://api.telegram.org/bot$TF_VAR_bot_token/getUpdates"
 
-5. Create a Google Cloud project, link a billing account to it, and sign in:
+6. Deploy. The first two commands are only needed once:
 
-       gcloud auth login
-       gcloud auth application-default login
-       gcloud auth application-default set-quota-project <project id>
-
-6. Deploy:
-
+       P=$(gcloud config get-value project)
+       gcloud storage buckets create gs://$P-vhs-bot-tfstate --location=europe-west3 \
+         --uniform-bucket-level-access --public-access-prevention
        cp terraform/terraform.tfvars.example terraform/terraform.tfvars   # then fill it in
-       terraform -chdir=terraform init
+       terraform -chdir=terraform init -backend-config="bucket=$P-vhs-bot-tfstate"
        terraform -chdir=terraform apply
 
    A first apply in a new project can fail while new permissions or APIs are still
    spreading. Wait a few minutes and apply again.
 
-7. Connect Telegram to the function (same shell as step 3):
+7. Connect Telegram to the function (same session as step 4):
 
+       python3 -m venv .venv && .venv/bin/pip install -q requests
        TELEGRAM_BOT_TOKEN=$TF_VAR_bot_token WEBHOOK_SECRET=$TF_VAR_webhook_secret \
          .venv/bin/python scripts/set_webhook.py "$(terraform -chdir=terraform output -raw webhook_url)"
 
 8. Send your bot `/start`, `/add Keramik`, `/check`. To try the daily job now:
 
-       gcloud scheduler jobs run vhs-bot-daily --location europe-west3 --project <project id>
+       gcloud scheduler jobs run vhs-bot-daily --location europe-west3
 
    A quiet run sends nothing. Logs: Cloud Run, then the `vhs-bot-daily` service.
 
@@ -65,9 +72,10 @@ Owner only: `/invite <name>`, `/users`, `/kick <number>`.
 
 - **Old builds** are deleted automatically, keeping the newest of each. Google runs the cleanup
   in the background, so it can take a day or so.
-- **Change code:** run `terraform apply` again. It asks for the token and secret if they are not
+- **Change code:** in Cloud Shell, `git pull` and run `terraform apply` again. It asks for the token and secret if they are not
   in the shell; unless `secret_version` changes, what you enter is not written.
 - **New token or secret:** export both, raise `secret_version` in `terraform.tfvars`, apply,
   then repeat step 7.
+- **Terraform's storage bucket** is not removed by `destroy`; delete it in the console.
 - **Remove everything:** `terraform -chdir=terraform destroy`. This also deletes everyone's data.
   If it asks for the token and secret, enter any token and any 16 or more letters as the secret.
